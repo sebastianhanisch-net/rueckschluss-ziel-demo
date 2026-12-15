@@ -99,7 +99,7 @@ with st.sidebar:
                          help="A: Zeilen und Ränder nur in den Feldern der Läufe, die Politik auf den übrigen Feldern ist gierig zur letzten Belohnung (Alternation, bis die Läufe erklärt sind, höchstens 40 Runden). "
                               "E: zusätzlich Zeilen auf allen Feldern, die Belohnung erklärt die Läufe (in allen gemessenen Fällen, bis auf numerische Toleranz). Mindestrand: maximiert den kleinsten Rand; Randsumme: die Summe der Ränder (Heuristik aus Abschnitt 3.2 der Quelle). Alle drei sind eigene Varianten mit Alternation bzw. erzwungener Vervollständigung.")
     lam = st.selectbox("Strafe λ (L1)", options=list(range(C.LAM_MIN, C.LAM_MAX + 1)), format_func=lambda i: ev.lam_text(C.LAMBDAS[i]), key="lam_select",
-                       help="Gewicht der L1-Strafe auf R (kleine Beträge von R werden bevorzugt). Die Werte wurden nur für γ = 0,99 eingestellt; für andere γ ist die Wahl nicht untersucht.")
+                       help="Gewicht der L1-Strafe auf R (kleine Beträge von R werden bevorzugt). Bei 0 gibt es keine Vorliebe: Unter den fast optimalen Belohnungen gilt eine feste Zufallsauswahl (README). Die Werte wurden nur für γ = 0,99 eingestellt; für andere γ ist die Wahl nicht untersucht.")
 
 sync_query_params({"groesse_slider": int(groesse), "regal_slider": int(regal), "seed_input": int(seed), "rutschen_slider": int(rutschen),
                    "n_slider": int(n), "regel_select": int(regel), "lam_select": int(lam)})

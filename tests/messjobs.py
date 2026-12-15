@@ -29,6 +29,16 @@ def kurve_labyrinth(rutschen, seed, regel, lam, ns):
     return ev.kurve_instanz(inst, seed, regel, lam, ns)
 
 
+def kurve_labyrinth_gleichstand(rutschen, seed, regel, lam, ns, modus, gleichstand_seed):
+    """Wie `kurve_labyrinth`, mit anderer Auswahl unter den fast optimalen Belohnungen bei λ = 0 (modus "zufall" mit eigenem Gewichts-Seed oder "l1"); stellt die Voreinstellung danach zurück."""
+    alt = (A.GLEICHSTAND, A.GLEICHSTAND_SEED)
+    A.GLEICHSTAND, A.GLEICHSTAND_SEED = modus, gleichstand_seed
+    try:
+        return kurve_labyrinth(rutschen, seed, regel, lam, ns)
+    finally:
+        A.GLEICHSTAND, A.GLEICHSTAND_SEED = alt
+
+
 def ganze_politik(rutschen, art, lam):
     return ev.ganze_politik(ev.feste_instanzen(10, 22, rutschen), art, lam)
 

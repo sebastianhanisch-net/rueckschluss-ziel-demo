@@ -45,7 +45,7 @@ def test_die_politik_zu_einer_belohnung_hat_keinen_negativen_regret_in_der_stich
 
 
 def test_der_mindestrand_der_lp_loesung_ist_mindestens_so_gross_wie_der_der_wahren_belohnung():
-    """Die wahre Belohnung (−1 / 0) ist für |R| ≤ 1 zulässig; mit λ = 0 darf die Lösung des Mindestrand-LP ihren kleinsten Rand nicht unterbieten (ganze Politik, Rutschen 10 %)."""
+    """Die wahre Belohnung (−1 / 0) ist für |R| ≤ 1 zulässig; mit λ = 0 darf die Lösung des Mindestrand-LP ihren kleinsten Rand nur um den Abstand der zweiten Stufe (A.GLEICHSTAND_ABSTAND, die Auswahl unter den fast optimalen) unterbieten (ganze Politik, Rutschen 10 %)."""
     for _seed, inst in _instanzen(10, 6):
         lab = inst.lab
         paare = [(s, int(inst.aktion[s])) for s in range(lab.n_zustaende) if s != lab.ziel]
@@ -53,7 +53,7 @@ def test_der_mindestrand_der_lp_loesung_ist_mindestens_so_gross_wie_der_der_wahr
         assert ok
         zeilen = np.vstack([M[[s for s in range(lab.n_zustaende) if s != lab.ziel]] for M in A.thm3_zeilen(lab.P, inst.aktion)])
         zeilen = zeilen[(zeilen != 0).any(axis=1)]
-        assert (zeilen @ R).min() >= (zeilen @ A.wahre_belohnung(lab)).min() - 1e-7
+        assert (zeilen @ R).min() >= (zeilen @ A.wahre_belohnung(lab)).min() - A.GLEICHSTAND_ABSTAND - 1e-7
 
 
 def test_ohne_rutschen_aendert_n_die_zurueckgerechnete_belohnung_nicht():

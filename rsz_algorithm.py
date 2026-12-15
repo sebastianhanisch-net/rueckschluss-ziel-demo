@@ -20,6 +20,7 @@ from scipy.optimize import linprog
 import bewertung as B
 import rsz_constants as C
 from experte import GAMMA
+from rsz_rng import SplitMix64
 
 TOL = 1e-6                     # Rundungstoleranz, gleich experte.GLEICHSTAND; der LP-Löser (HiGHS) hält Nebenbedingungen nur auf etwa 1e-7
 R_MAX = 1.0                    # |R_i| <= R_max (Abschnitt 3.2 der Quelle)
@@ -137,7 +138,31 @@ def lp_loese(lab, pi: np.ndarray, zeilen_zustaende, rand_zustaende, ziel_fn, lam
     res = linprog(c, A_ub=np.array(A), b_ub=np.array(b), bounds=bounds, method=methode)
     if res.status != 0:
         return None
+    if wort and lam == 0.0:
+        return _gleichstand_aufloesen(c, np.array(A), np.array(b), bounds, res, S, n, methode)
     return res.x[:S]
+
+
+GLEICHSTAND = "zufall"          # Auswahl unter den fast optimalen Belohnungen bei λ = 0 (Probe: "zufall" oder "l1")
+GLEICHSTAND_SEED = 4_000_000    # Zufalls-Seed der festen Gewichte (rsz_rng.SplitMix64, auf jeder Plattform dieselbe Folge)
+GLEICHSTAND_ABSTAND = 1e-3      # so viel (relativ zu max(1, |Zielwert|)) darf der Zielwert der ersten Stufe in der zweiten sinken; weit über der Toleranz 1e-7 des Lösers
+
+
+def _gleichstand_aufloesen(c, A, b, bounds, stufe1, S: int, n: int, methode: str) -> np.ndarray:
+    """Bei λ = 0 hat das LP viele (fast) optimale Belohnungen, und die Menge der exakt optimalen ist so dünn, dass schon die Löser-Toleranz 1e-7 entscheidet, welche Ecke der Löser
+    nennt (gemessen: HiGHS-Simplex und Innere Punkte, scipy-Versionen und Plattformen nennen verschiedene Ecken mit stark verschiedenem Regret). Zweite Stufe, die davon nicht abhängt:
+    Der Zielwert der ersten Stufe darf um GLEICHSTAND_ABSTAND (relativ) sinken, und unter diesen fast optimalen Belohnungen gewinnt die mit dem kleinsten festen Gewicht w · R
+    (w feste Zufallsgewichte aus dem eigenen Generator, also eine feste, aber beliebige Wahl: „keine Vorliebe“). Bei „l1“ gewinnt stattdessen die kleinste Summe |R| (Grenzwert λ → 0+)."""
+    A2 = np.vstack([A, c[None, :]])
+    b2 = np.append(b, stufe1.fun + GLEICHSTAND_ABSTAND * max(1.0, abs(stufe1.fun)))
+    c2 = np.zeros(n)
+    if GLEICHSTAND == "l1":
+        c2[S:2 * S] = 1.0
+    else:
+        g = SplitMix64(GLEICHSTAND_SEED)
+        c2[:S] = [g.random() - 0.5 for _ in range(S)]
+    res = linprog(c2, A_ub=A2, b_ub=b2, bounds=bounds, method=methode)
+    return (res.x if res.status == 0 else stufe1.x)[:S]
 
 
 # --- Die Regeln ---------------------------------------------------------------------------------------------------------------------------------
